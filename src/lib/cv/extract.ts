@@ -17,8 +17,18 @@ export class CvFileError extends Error {
 
 function isPdf(file: Uint8Array): boolean {
     const header = new TextDecoder().decode(file.subarray(0, 5));
-    return header === "%PDF-"
+    return header === "%PDF-";
 }
+
+async function openPdf(file: Uint8Array) {
+  try {
+    return await getDocumentProxy(file);
+  } catch {
+    throw new CvFileError("not-pdf", "This PDF is damaged and can't be opened.");
+  }
+}
+
+
 
 
 
@@ -32,8 +42,12 @@ export async function extractCvText(file: Uint8Array): Promise<string> {
         throw new CvFileError("not-pdf", "This file is not a PDF")
     }
 
+    
 
-    const pdf = await getDocumentProxy(file);
+
+
+
+    const pdf = await openPdf(file)
     if (pdf.numPages > MAX_PAGES) {
         throw new CvFileError(
             "too-many-pages",

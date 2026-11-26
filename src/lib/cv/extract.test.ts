@@ -51,4 +51,12 @@ describe("extractCvText", () => {
         await expect(result).rejects.toHaveProperty("code", "no-text");
     });
 
+    it("rejects a damaged PDF that has a valid header", async () => {
+        const brokenPdf = new TextEncoder().encode("%PDF-this is not really a pdf");
+
+        const result = extractCvText(brokenPdf);
+
+        await expect(result).rejects.toHaveProperty("code", "not-pdf");
+    });
+
 });
