@@ -9,7 +9,9 @@
     "lint": "eslint",
     "test": "vitest",
     "check:db": "node --env-file=.env.local scripts/check-db.mts",
-    "auth:generate": "node --env-file=.env.local node_modules/auth/dist/index.mjs generate --config src/lib/auth.ts --output src/lib/db/auth-schema.ts"
+    "auth:generate": "node --env-file=.env.local node_modules/auth/dist/index.mjs generate --config src/lib/auth.ts --output src/lib/db/auth-schema.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
     "better-auth": "^1.7.28",
