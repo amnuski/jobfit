@@ -2,6 +2,11 @@ import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { extractCvText, MAX_FILE_BYTES, CvFileError } from "./extract";
 
+async function readFixture(name: string): Promise<Uint8Array> {
+    const fileBuffer = await readFile(`src/lib/cv/__fixtures__/${name}`);
+    return new Uint8Array(fileBuffer);
+}
+
 describe("extractCvText", () => {
     it("reads the text from the PDF CV", async () => {
         const fileBuffer = await readFile("src/lib/cv/__fixtures__/Sam-Example.pdf");
@@ -28,6 +33,22 @@ describe("extractCvText", () => {
         const result = extractCvText(hugeFile);
 
         await expect(result).rejects.toHaveProperty("code", "too-big");
+    });
+
+    it("rejects a PDF with more than 10 pages", async () => {
+        const pdfBytes = await readFixture("too-many-pages.pdf");
+
+        const result = extractCvText(pdfBytes);
+
+        await expect(result).rejects.toHaveProperty("code", "too-many-pages");
+    });
+
+    it("rejects a PDF with no text, like a scanned image", async () => {
+        const pdfBytes = await readFixture("blank.pdf");
+
+        const result = extractCvText(pdfBytes);
+
+        await expect(result).rejects.toHaveProperty("code", "no-text");
     });
 
 });
