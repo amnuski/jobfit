@@ -28,6 +28,15 @@ export class CvFileError extends Error {
   }
 }
 
+// What extractCvText gives back. A `type` for an object shape: callers get
+// both fields, and TypeScript checks they use them correctly.
+export type ExtractedCv = {
+  text: string;
+  pageCount: number;
+};
+
+
+
 // Private helper (not exported). Every real PDF starts with the bytes "%PDF-",
 // so a photo renamed to .pdf is caught here, before the expensive parsing.
 function isPdf(file: Uint8Array): boolean {
@@ -53,7 +62,7 @@ async function openPdf(file: Uint8Array) {
 
 // The main function. Takes the raw bytes of a file and returns its text,
 // or throws a CvFileError. Checks run cheapest first ("fail fast").
-export async function extractCvText(file: Uint8Array): Promise<string> {
+export async function extractCvText(file: Uint8Array): Promise<ExtractedCv> {
   // 1. Size: just reading a number, the cheapest check.
   if (file.byteLength > MAX_FILE_BYTES) {
     throw new CvFileError("too-big", "This file is bigger than 4 MB.");
@@ -78,8 +87,10 @@ export async function extractCvText(file: Uint8Array): Promise<string> {
   //    `text` is one string (without it, it would be string[], one per page).
   const { text } = await extractText(pdf, { mergePages: true });
 
-  // Trim before checking: a scanned PDF may return only spaces or line breaks.
-  const cleanText = text.trim();
+  // Postgres text columns can't store the "null character" (\u0000), which
+  // some PDFs contain; the database insert would fail. Remove it, then trim:
+  // a scanned PDF may return only spaces or line breaks.
+  const cleanText = text.replaceAll("\u0000", "").trim();
   if (cleanText === "") {
     throw new CvFileError(
       "no-text",
@@ -87,5 +98,6 @@ export async function extractCvText(file: Uint8Array): Promise<string> {
     );
   }
 
-  return cleanText;
+  // Return both: the text to store, and the page count we already know.
+  return { text: cleanText, pageCount: pdf.numPages };
 }

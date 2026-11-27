@@ -23,11 +23,14 @@ describe("extractCvText", () => {
     const fileBuffer = await readFile("src/lib/cv/__fixtures__/Sam-Example.pdf");
     const pdfBytes = new Uint8Array(fileBuffer);
 
-    const text = await extractCvText(pdfBytes);
+    // extractCvText now returns an object, so destructure both fields.
+    const { text, pageCount } = await extractCvText(pdfBytes);
 
     // toContain, not an exact match: PDFs can add extra spaces or line breaks.
     expect(text).toContain("Junior");
     expect(text).toContain("JavaScript");
+    // toBe = exact equality. Sam-Example.pdf is a 1-page CV.
+    expect(pageCount).toBe(1);
   });
 
   it("rejects a file that is not a PDF", async () => {
