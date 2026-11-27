@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
+import { SignOutButton } from "./sign-out-button"
 
 export default function DashboardPage() {
   return (
@@ -16,8 +17,11 @@ async function Welcome() {
   const user = await requireUser();
 
   return (
+    <>
     <p className="mt-4">
       Signed in as <strong>{user.name}</strong> ({user.email})
     </p>
+    <SignOutButton/>
+    </>
   );
 }
