@@ -17,8 +17,9 @@ if (!databaseUrl) {
 // `export default` = the file's one main export, which drizzle-kit looks for.
 export default defineConfig({
   dialect: "postgresql",
-  // Which schema file(s) to read. Accepts one path or a list of paths.
-  schema: "./src/lib/db/auth-schema.ts",
+   // Which schema file(s) to read: a list, because our own tables (schema.ts)
+  // live apart from the generated auth tables (auth-schema.ts).
+  schema: ["./src/lib/db/auth-schema.ts", "./src/lib/db/schema.ts"],
   // Where migration .sql files go. Commit this folder (including meta/):
   // drizzle-kit needs the snapshots to work out what changed next time.
   out: "./drizzle",
