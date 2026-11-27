@@ -25,7 +25,7 @@ export default function SignInPage() {
       setError(signInError.message ?? "Sign-in failed. Please try again.");
       return;
     }
-    router.push("/");
+    router.push("/dashboard");
   }
 
   return (
