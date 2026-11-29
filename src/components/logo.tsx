@@ -8,7 +8,9 @@ export function Logo() {
   return (
     <Link
       href="/"
-      className="flex items-center gap-2 font-display text-[1.35rem] font-extrabold tracking-tight"
+      // min-h-10: at least 40 px tall, easy to tap. shrink-0: on narrow
+      // phones the logo keeps its size; the menu side gives way instead.
+      className="flex min-h-10 shrink-0 items-center gap-2 font-display text-[1.35rem] font-extrabold tracking-tight"
     >
       {/* The same file the browser tab uses (src/app/icon.svg is served at
           /icon.svg). Next's <Image> skips optimizing SVGs by itself.

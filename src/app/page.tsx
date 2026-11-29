@@ -153,7 +153,8 @@ function HowItWorks() {
         How it works
       </h2>
       {/* <ol> = an ordered list: the right element for numbered steps. */}
-      <ol className="mt-8 grid gap-4 sm:grid-cols-3">
+      {/* One column on phones and small tablets; three from 768 px (md). */}
+      <ol className="mt-8 grid gap-4 md:grid-cols-3">
         {STEPS.map((step, index) => (
           <li key={step.title} className={`${card} p-6`}>
             {/* The step number in a gradient circle. index starts at 0. */}
@@ -201,7 +202,7 @@ function Features() {
       <h2 id="features-heading" className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
         Everything you need to <span className="text-brand">apply with confidence</span>
       </h2>
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
+      <div className="mt-8 grid gap-4 md:grid-cols-3">
         {FEATURES.map((feature) => (
           // hover:-translate-y-1 = the card lifts slightly under the mouse.
           <div key={feature.title} className={`${card} p-6 transition duration-300 hover:-translate-y-1`}>

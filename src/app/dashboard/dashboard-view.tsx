@@ -50,9 +50,9 @@ export function DashboardView({ firstName, cvs, matches, matchesLeft }: Props) {
         }
       />
 
-      {/* Three quick numbers. sm:grid-cols-3 = side by side from small
-          screens up, stacked on phones. */}
-      <dl className="rise mt-8 grid gap-4 sm:grid-cols-3" style={{ animationDelay: "80ms" }}>
+      {/* Three quick numbers, always side by side: compact tiles on phones
+          (icon above the number), wider cards from 640 px up. */}
+      <div className="rise mt-8 grid grid-cols-3 gap-2 sm:gap-4" style={{ animationDelay: "80ms" }}>
         <Stat label="CVs uploaded" value={cvs.length} color="sky" icon={<FileIcon className="h-5 w-5" />} />
         <Stat
           label="Matches left today"
@@ -66,12 +66,18 @@ export function DashboardView({ firstName, cvs, matches, matchesLeft }: Props) {
           color="emerald"
           icon={<TargetIcon className="h-5 w-5" />}
         />
-      </dl>
+      </div>
 
       {/* Two columns on large screens: CVs on the left, matches on the right.
-          On phones they stack, CVs first. */}
-      <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <section className={`rise ${card} p-6`} style={{ animationDelay: "160ms" }} aria-labelledby="cvs-heading">
+          On phones and tablets they stack, CVs first.
+          grid-cols-1 matters: it makes the column "minmax(0, 1fr)", so it
+          may shrink to the screen. Without it, a long file name (which is
+          meant to end in "…") forced the column wider than a phone, and the
+          right side of both cards was cut off. */}
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* p-4 sm:p-6: a little less padding on phones, so the rows inside
+            get more room. */}
+        <section className={`rise ${card} p-4 sm:p-6`} style={{ animationDelay: "160ms" }} aria-labelledby="cvs-heading">
           <h2 id="cvs-heading" className="font-display text-xl font-bold">
             Your CVs
           </h2>
@@ -81,7 +87,7 @@ export function DashboardView({ firstName, cvs, matches, matchesLeft }: Props) {
           <CvList cvs={cvs} />
         </section>
 
-        <section className={`rise ${card} p-6`} style={{ animationDelay: "240ms" }} aria-labelledby="matches-heading">
+        <section className={`rise ${card} p-4 sm:p-6`} style={{ animationDelay: "240ms" }} aria-labelledby="matches-heading">
           <h2 id="matches-heading" className="font-display text-xl font-bold">
             Recent matches
           </h2>
@@ -106,12 +112,18 @@ function Stat({
   icon: ReactNode;
 }) {
   return (
-    <div className={`${card} flex items-center gap-4 p-5`}>
-      <span className={`grid h-11 w-11 place-items-center rounded-2xl ${tint[color]}`}>{icon}</span>
-      <div>
-        {/* <dt>/<dd> = a "description list": a label and its value. */}
-        <dt className="text-sm text-muted">{label}</dt>
-        <dd className="font-display text-2xl font-extrabold">{value}</dd>
+    // Phones: a small stacked tile (flex-col). From 640 px (sm:): icon and
+    // text side by side (sm:flex-row).
+    <div className={`${card} flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-4 sm:p-5`}>
+      <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl ${tint[color]}`}>
+        {icon}
+      </span>
+      {/* Screen readers read the label, then the value ("CVs uploaded, 2").
+          flex-col-reverse only changes the LOOK on phones: the number shows
+          above the label on the compact tiles. */}
+      <div className="flex min-w-0 flex-col-reverse sm:flex-col">
+        <p className="text-xs leading-tight text-muted sm:text-sm">{label}</p>
+        <p className="font-display text-xl font-extrabold sm:text-2xl">{value}</p>
       </div>
     </div>
   );
@@ -126,27 +138,38 @@ function CvList({ cvs }: { cvs: CvSummary[] }) {
     <ul className="mt-2 flex flex-col gap-2">
       {cvs.map((cv) => (
         // The database id is a perfect React key: unique and never changes.
-        <li key={cv.id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface/60 p-3">
+        // flex-wrap: when the row is too narrow (small phones), the buttons
+        // drop to a second line instead of squeezing the file name.
+        <li
+          key={cv.id}
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-line bg-surface/60 p-3"
+        >
           <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tint.sky}`}>
             <FileIcon className="h-5 w-5" />
           </span>
-          {/* min-w-0 + truncate: a long file name ends with "…" instead of
-              pushing the buttons off the card. */}
-          <div className="min-w-0 flex-1">
+          {/* basis-40 = this part wants at least 10rem (160 px). If the row
+              can't give it that next to the buttons, the buttons wrap.
+              min-w-0 + truncate: a long file name ends with "…". */}
+          <div className="min-w-0 flex-1 basis-40">
             <p className="truncate font-medium">{cv.fileName}</p>
-            <p className="text-xs text-muted">
+            <p className="truncate text-xs text-muted">
               {/* Ternary for "1 page" vs "2 pages" */}
               {cv.pageCount} {cv.pageCount === 1 ? "page" : "pages"} · {dateFormat.format(cv.createdAt)}
             </p>
           </div>
-          {/* Start a match with this CV already selected. */}
-          <Link
-            href={`/match?cv=${cv.id}`}
-            className="rounded-xl px-3 py-2 text-sm font-semibold text-accent transition hover:bg-accent-soft"
-          >
-            Match
-          </Link>
-          <DeleteCvButton cvId={cv.id} fileName={cv.fileName} />
+          {/* ml-auto keeps the buttons on the right, also when they wrap
+              to their own line. */}
+          <div className="ml-auto flex items-center">
+            {/* Start a match with this CV already selected. */}
+            <Link
+              href={`/match?cv=${cv.id}`}
+              // min-h-10 = 40 px tall: comfortable to tap.
+              className="inline-flex min-h-10 shrink-0 items-center rounded-xl px-3 text-sm font-semibold text-accent transition hover:bg-accent-soft"
+            >
+              Match
+            </Link>
+            <DeleteCvButton cvId={cv.id} fileName={cv.fileName} />
+          </div>
         </li>
       ))}
     </ul>
@@ -193,7 +216,9 @@ function MatchList({ matches, hasCvs }: { matches: RecentMatch[]; hasCvs: boolea
               {m.score}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">
+              {/* line-clamp-2: up to two lines, then "…". On phones a job
+                  title gets room to be read instead of being cut early. */}
+              <p className="line-clamp-2 font-medium">
                 {m.jobTitle}
                 {m.company && <span className="text-muted"> · {m.company}</span>}
               </p>

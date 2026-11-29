@@ -43,9 +43,10 @@ export function DeleteCvButton({ cvId, fileName }: { cvId: string; fileName: str
         // An icon-only button needs a text label for screen readers.
         aria-label={`Delete ${fileName}`}
         title="Delete"
-        className="grid h-9 w-9 place-items-center rounded-xl text-muted transition hover:bg-bad-soft hover:text-bad disabled:opacity-50"
+        // h-10 w-10 = 40 x 40 px: comfortable to tap with a thumb.
+        className="grid h-10 w-10 place-items-center rounded-xl text-muted transition hover:bg-bad-soft hover:text-bad disabled:opacity-50"
       >
-        <TrashIcon className={`h-[18px] w-[18px] ${isPending ? "animate-pulse" : ""}`} />
+        <TrashIcon className={`h-4.5 w-4.5 ${isPending ? "animate-pulse" : ""}`} />
       </button>
       {error && (
         <p role="alert" className="text-xs text-bad">

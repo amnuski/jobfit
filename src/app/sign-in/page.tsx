@@ -93,7 +93,8 @@ export default function SignInPage() {
               <button
                 type="button" // not a submit button: it only toggles visibility
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-2 my-auto h-8 rounded-lg px-2 text-xs font-semibold text-muted hover:bg-sunken hover:text-ink"
+                // h-10 = 40 px tall: comfortable to tap, still inside the field.
+                className="absolute inset-y-0 right-1.5 my-auto h-10 rounded-lg px-2.5 text-xs font-semibold text-muted hover:bg-sunken hover:text-ink"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? "Hide" : "Show"}

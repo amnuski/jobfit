@@ -33,6 +33,11 @@ export function CrossIcon(props: IconProps) {
   return <Icon {...props}><path d="M7 7l10 10M17 7L7 17" /></Icon>;
 }
 
+// Three lines: the usual "menu" (hamburger) icon.
+export function MenuIcon(props: IconProps) {
+  return <Icon {...props}><path d="M4 7h16M4 12h16M4 17h16" /></Icon>;
+}
+
 export function ArrowRightIcon(props: IconProps) {
   return <Icon {...props}><path d="M5 12h14M13 6l6 6-6 6" /></Icon>;
 }

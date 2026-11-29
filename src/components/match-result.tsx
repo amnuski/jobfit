@@ -69,8 +69,9 @@ export function MatchResultView({ match }: { match: MatchResultData }) {
         </div>
       </section>
 
-      {/* 2. Skills and gaps side by side on large screens. */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* 2. Skills and gaps side by side on large screens. grid-cols-1 lets
+          the single column shrink to a phone's width (see dashboard-view). */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <section className={`rise ${card} p-6`} style={{ animationDelay: "100ms" }} aria-labelledby="have-heading">
           <SectionTitle id="have-heading" count={result.skillsYouHave.length} color="emerald">
             Skills you have
@@ -116,8 +117,9 @@ export function MatchResultView({ match }: { match: MatchResultData }) {
         </section>
       </div>
 
-      {/* 3. Why this score + what was hidden, side by side. */}
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      {/* 3. Why this score + what was hidden: side by side from tablet
+          width (md = 768 px) up. */}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[1.4fr_1fr]">
         <WhyThisScore result={result} score={match.score} />
         <section className={`rise ${card} p-6`} style={{ animationDelay: "300ms" }}>
           <h2 className="flex items-center gap-3 font-display text-xl font-bold">
@@ -133,7 +135,8 @@ export function MatchResultView({ match }: { match: MatchResultData }) {
       {/* 4. The job ad, folded away. <details> is a built-in HTML open/close
           box: no JavaScript needed. */}
       <details className={`group ${card} p-6`}>
-        <summary className="cursor-pointer list-none font-display text-lg font-bold">
+        {/* min-h-10 = 40 px tall: comfortable to tap. */}
+        <summary className="flex min-h-10 cursor-pointer list-none items-center font-display text-lg font-bold">
           {/* The arrow turns when the box is open (group-open:). */}
           <span className="mr-2 inline-block transition group-open:rotate-90">›</span>
           The job description

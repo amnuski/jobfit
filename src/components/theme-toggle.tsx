@@ -59,13 +59,14 @@ export function ThemeToggle() {
       // as a tooltip on hover.
       aria-label="Switch between light and dark theme"
       title="Switch between light and dark theme"
-      className="grid h-9 w-9 place-items-center rounded-lg text-muted transition hover:bg-sunken hover:text-ink"
+      // h-10 w-10 = 40 x 40 px: comfortable to tap with a thumb.
+      className="grid h-10 w-10 place-items-center rounded-lg text-muted transition hover:bg-sunken hover:text-ink"
     >
       {/* Both icons are always in the HTML; CSS shows the right one.
           dark:hidden = hidden in dark mode; hidden dark:block = only in dark
           mode. So the correct icon appears instantly, with no JavaScript. */}
-      <MoonIcon className="h-[18px] w-[18px] dark:hidden" />
-      <SunIcon className="hidden h-[18px] w-[18px] dark:block" />
+      <MoonIcon className="h-4.5 w-4.5 dark:hidden" />
+      <SunIcon className="hidden h-4.5 w-4.5 dark:block" />
     </button>
   );
 }
