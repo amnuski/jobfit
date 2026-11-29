@@ -1,7 +1,6 @@
 // A small Client Component: only the interactive button runs in the browser,
-// while the rest of the dashboard stays a Server Component.
-// This file isn't a URL: only page.tsx and route.ts files become routes, so
-// it can live next to the page that uses it (colocation).
+// while the header around it stays a Server Component.
+// It lives in src/components/ because the site header (on every page) uses it.
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -23,7 +22,8 @@ export function SignOutButton() {
   }
 
   return (
-    <button onClick={handleClick} className="mt-6 rounded border px-4 py-2">
+    // Styled like the header's links, so it sits in line with them.
+    <button onClick={handleClick} className="hover:underline">
       Sign out
     </button>
   );

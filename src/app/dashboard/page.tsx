@@ -6,8 +6,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { listCvs, type CvSummary } from "@/lib/cv/queries";
 import { listRecentMatches, type RecentMatch } from "@/lib/match/queries";
-import { SignOutButton } from "./sign-out-button"; // "./" = same folder
-import { UploadCvForm } from "./upload-cv-form";
+import { UploadCvForm } from "./upload-cv-form"; // "./" = same folder
 import { DeleteCvButton } from "./delete-cv-button";
 
 // One shared date formatter, e.g. "29 Nov 2026". Creating it once is cheaper
@@ -18,7 +17,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 // into the "static shell" that loads instantly.
 export default function DashboardPage() {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-24">
+    <main className="mx-auto max-w-2xl px-6 py-12">
       <h1 className="text-3xl font-bold">Dashboard</h1>
       {/* With cacheComponents: true (next.config.ts), anything that reads
           cookies or the database must be inside <Suspense>, or the build
@@ -67,8 +66,7 @@ async function DashboardContent() {
         <h2 className="text-xl font-semibold">Your CVs</h2>
         <CvList cvs={cvs} />
       </section>
-
-      <SignOutButton />
+      {/* Sign out is in the site header now (src/components/site-header.tsx). */}
     </>
   );
 }

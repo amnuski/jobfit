@@ -12,7 +12,7 @@ import { MatchForm } from "./match-form";
 // The static shell: prerendered, shows instantly.
 export default function MatchPage() {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-24">
+    <main className="mx-auto max-w-2xl px-6 py-12">
       <Link href="/dashboard" className="underline">
         ← Dashboard
       </Link>

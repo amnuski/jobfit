@@ -50,7 +50,7 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm px-6 py-24">
+    <main className="mx-auto max-w-sm px-6 py-12">
       <h1 className="text-3xl font-bold">Sign in</h1>
 
       <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">

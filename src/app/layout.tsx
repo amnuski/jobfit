@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 // site, so visitors' browsers never contact Google.
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css"; // global styles, including Tailwind
+import { SiteHeader } from "@/components/site-header";
 
 // Each font becomes a CSS variable (e.g. --font-geist-sans) used in globals.css.
 const geistSans = Geist({
@@ -33,7 +34,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en" // tells browsers and screen readers the page is in English
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {/* The header is part of the layout, so every page gets it. */}
+        <SiteHeader />
+        {children}
+      </body>
     </html>
   );
 }

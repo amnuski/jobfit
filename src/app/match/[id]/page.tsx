@@ -18,7 +18,7 @@ const listFormat = new Intl.ListFormat("en-GB", { type: "conjunction" });
 // RouteContext in Step 2, so TypeScript knows params holds `id`.
 export default function MatchResultPage({ params }: PageProps<"/match/[id]">) {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-24">
+    <main className="mx-auto max-w-3xl px-6 py-12">
       <Link href="/dashboard" className="underline">
         ← Dashboard
       </Link>
