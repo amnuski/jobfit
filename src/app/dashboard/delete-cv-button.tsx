@@ -1,9 +1,10 @@
-// The Delete button shown next to each CV. A Client Component, because it
-// handles a click and shows a confirmation dialog in the browser.
+// The Delete button shown next to each CV: a small trash icon. A Client
+// Component, because it handles a click and shows a confirmation dialog.
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { TrashIcon } from "@/components/icons";
 
 // Props: which CV to delete, and its name for the confirmation message.
 export function DeleteCvButton({ cvId, fileName }: { cvId: string; fileName: string }) {
@@ -26,7 +27,7 @@ export function DeleteCvButton({ cvId, fileName }: { cvId: string; fileName: str
 
     setIsPending(false);
     if (!response.ok) {
-      setError("Couldn't delete this CV. Please try again.");
+      setError("Couldn't delete. Try again.");
       return;
     }
     // Re-render the dashboard on the server, so the deleted CV disappears.
@@ -36,13 +37,21 @@ export function DeleteCvButton({ cvId, fileName }: { cvId: string; fileName: str
   return (
     <div className="flex flex-col items-end gap-1">
       <button
+        type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="rounded border border-red-600 px-3 py-1 text-sm text-red-600 disabled:opacity-50"
+        // An icon-only button needs a text label for screen readers.
+        aria-label={`Delete ${fileName}`}
+        title="Delete"
+        className="grid h-9 w-9 place-items-center rounded-xl text-muted transition hover:bg-bad-soft hover:text-bad disabled:opacity-50"
       >
-        {isPending ? "Deleting…" : "Delete"}
+        <TrashIcon className={`h-[18px] w-[18px] ${isPending ? "animate-pulse" : ""}`} />
       </button>
-      {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p role="alert" className="text-xs text-bad">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

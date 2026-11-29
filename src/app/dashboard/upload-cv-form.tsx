@@ -1,76 +1,141 @@
-// The "Upload a CV" form. A Client Component, because it reacts to the user
-// choosing a file and clicking Upload.
+// The "Upload a CV" drop zone. A Client Component, because it reacts to
+// dragging, dropping and choosing a file.
+// Drop a PDF on it (or click it to browse) and the upload starts by itself:
+// no extra Upload button to press.
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { useState, type ChangeEvent, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
+import { MAX_FILE_BYTES } from "@/lib/cv/limits";
+import { CheckIcon, UploadIcon } from "@/components/icons";
+
+// What the zone is doing right now. A "discriminated union": each state has a
+// `kind`, and TypeScript knows which other fields exist for each kind (only
+// "error" has a message, for example).
+type Status =
+  | { kind: "idle" }
+  | { kind: "uploading"; fileName: string }
+  | { kind: "done"; fileName: string }
+  | { kind: "error"; message: string };
 
 export function UploadCvForm() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, setIsPending] = useState(false);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [isDragging, setIsDragging] = useState(false);
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    // Save the form now: React clears event.currentTarget once this function
-    // reaches its first `await`, and we need the form afterwards to reset it.
-    const form = event.currentTarget;
-    setError(null);
-    setIsPending(true);
+  async function upload(file: File) {
+    // Quick checks in the browser, for instant feedback. The server checks
+    // again (anyone can skip the browser), and also checks the page count
+    // and that the PDF has text.
+    if (!file.name.toLowerCase().endsWith(".pdf")) {
+      setStatus({ kind: "error", message: "Please choose a PDF file." });
+      return;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      setStatus({ kind: "error", message: "This file is bigger than 4 MB." });
+      return;
+    }
 
-    // The file input has name="file", so the server finds it with
-    // formData.get("file"). We send the FormData as-is: fetch sets the right
-    // "multipart/form-data" header for file uploads by itself.
-    const response = await fetch("/api/cv", {
-      method: "POST",
-      body: new FormData(form),
-    });
-
-    setIsPending(false);
+    setStatus({ kind: "uploading", fileName: file.name });
+    // The server finds the file with formData.get("file"). fetch sets the
+    // right "multipart/form-data" header for file uploads by itself.
+    const formData = new FormData();
+    formData.append("file", file);
+    const response = await fetch("/api/cv", { method: "POST", body: formData });
 
     if (!response.ok) {
-      // response.ok is true for status codes 200-299.
       // 413 = "Content Too Large": Vercel rejects bodies over 4.5 MB before
-      // our code even runs, and that reply isn't JSON, so handle it first.
+      // our code runs, and that reply isn't JSON, so handle it first.
       if (response.status === 413) {
-        setError("This file is bigger than 4 MB.");
+        setStatus({ kind: "error", message: "This file is bigger than 4 MB." });
         return;
       }
       // Our route replies { error: "..." }. `.catch(() => null)` turns a
       // reply that isn't valid JSON into null instead of crashing.
       const body: { error?: string } | null = await response.json().catch(() => null);
-      setError(body?.error ?? "Upload failed. Please try again.");
+      setStatus({ kind: "error", message: body?.error ?? "Upload failed. Please try again." });
       return;
     }
 
-    form.reset(); // clear the chosen file, ready for the next upload
+    setStatus({ kind: "done", fileName: file.name });
     // Re-runs the dashboard's Server Components on the server and updates the
     // page without a full reload, so the new CV appears in the list.
     router.refresh();
   }
 
+  // The file picker (click to browse).
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]; // ?.[0] = the first file, if any
+    // Empty the input, so choosing the same file again still fires onChange.
+    event.target.value = "";
+    if (file) upload(file);
+  }
+
+  // Drag and drop. preventDefault() on dragover is what allows dropping
+  // (otherwise the browser would open the PDF itself).
+  function handleDragOver(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDragging(true);
+  }
+
+  function handleDrop(event: DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDragging(false);
+    const file = event.dataTransfer.files[0];
+    if (file) upload(file);
+  }
+
+  const isUploading = status.kind === "uploading";
+
   return (
-    <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-3">
-      {/* accept= only filters the file picker; the server still checks the
-          file, because anyone can bypass the browser. */}
-      <input
-        name="file"
-        type="file"
-        accept="application/pdf,.pdf"
-        required
-        className="rounded border px-3 py-2"
-      />
-      <p className="text-sm text-zinc-500">PDF with selectable text, up to 4 MB and 10 pages.</p>
-
-      {error && <p role="alert" className="text-red-600">{error}</p>}
-
-      <button
-        type="submit"
-        disabled={isPending}
-        className="self-start rounded bg-black px-4 py-2 text-white disabled:opacity-50"
+    <div>
+      {/* A <label> wrapping the file input: clicking anywhere in the zone
+          opens the file picker, with no JavaScript needed for that.
+          has-[input:focus-visible]: = show the focus ring on the zone when
+          the hidden input inside it is reached with the Tab key. */}
+      <label
+        onDragOver={handleDragOver}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed px-6 py-10 text-center transition has-[input:focus-visible]:ring-4 has-[input:focus-visible]:ring-accent/30 ${
+          isDragging
+            ? "scale-[1.01] border-accent bg-accent-soft"
+            : "border-line bg-surface/60 hover:border-accent/60 hover:bg-accent-soft/40"
+        } ${isUploading ? "pointer-events-none opacity-70" : ""}`}
       >
-        {isPending ? "Uploading…" : "Upload"}
-      </button>
-    </form>
+        {/* sr-only = hidden on screen but still usable by keyboard and
+            screen readers. */}
+        <input
+          type="file"
+          accept="application/pdf,.pdf"
+          onChange={handleChange}
+          disabled={isUploading}
+          className="sr-only"
+        />
+        <span className="grid h-14 w-14 place-items-center rounded-2xl bg-brand text-on-brand shadow-[0_10px_30px_-12px_rgb(14_116_144/0.75)]">
+          {/* animate-bounce while uploading, as a "working" sign. */}
+          <UploadIcon className={`h-6 w-6 ${isUploading ? "animate-bounce" : ""}`} />
+        </span>
+        <span className="mt-4 font-semibold">
+          {isUploading ? `Uploading ${status.fileName}…` : "Drop your CV here, or click to browse"}
+        </span>
+        <span className="mt-1 text-sm text-muted">PDF with selectable text · up to 4 MB and 10 pages</span>
+      </label>
+
+      {/* aria-live="polite": screen readers announce changes to this text. */}
+      <div aria-live="polite" className="mt-3 min-h-6 text-sm">
+        {status.kind === "error" && (
+          <p role="alert" className="rounded-xl bg-bad-soft px-3 py-2 text-bad">
+            {status.message}
+          </p>
+        )}
+        {status.kind === "done" && (
+          <p className="flex items-center gap-2 text-accent">
+            <CheckIcon className="h-4 w-4" />
+            {status.fileName} uploaded.
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

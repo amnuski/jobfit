@@ -1,14 +1,12 @@
 // Reads the text out of an uploaded CV PDF, and rejects files we can't or
 // shouldn't process. Only the extracted text is ever stored, never the PDF.
 import { extractText, getDocumentProxy } from "unpdf";
+import { MAX_FILE_BYTES, MAX_PAGES } from "./limits";
 
-// 4 MB in bytes (1 KB = 1024 bytes, 1 MB = 1024 KB). Vercel's free plan rejects
-// request bodies over 4.5 MB, so we stay safely under that.
-// Exported so the tests use the same number and never get out of sync.
-export const MAX_FILE_BYTES = 4 * 1024 * 1024;
-
-// A real CV is 1-3 pages; anything over 10 is probably the wrong file.
-export const MAX_PAGES = 10;
+// Re-exported, so code (and the tests) that import the limits from this file
+// keep working. They live in limits.ts so the browser can use them without
+// loading the PDF library above.
+export { MAX_FILE_BYTES, MAX_PAGES };
 
 // A union of literal types: a CvFileErrorCode can only be one of these exact
 // four strings. A typo like "too-bigg" is a red error in VS Code.

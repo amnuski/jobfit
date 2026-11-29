@@ -5,10 +5,14 @@
 // `type SubmitEvent` is a type-only import: removed from the JavaScript.
 // (React's old `FormEvent` type is deprecated in @types/react 19.3.)
 import { useState, type SubmitEvent } from "react";
+import Image from "next/image";
+import Link from "next/link";
 // next/navigation is the App Router's version (next/router is the old Pages Router).
 import { useRouter } from "next/navigation";
 // The browser-safe auth client. Never import "@/lib/auth" here.
 import { authClient } from "@/lib/auth-client";
+// ui.ts holds plain class strings, so a Client Component can use it too.
+import { button, card, field } from "@/components/ui";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -18,6 +22,8 @@ export default function SignInPage() {
   const [error, setError] = useState<string | null>(null);
   // No generic needed: TypeScript infers boolean from `false`.
   const [isPending, setIsPending] = useState(false);
+  // Show the password as plain text while this is true.
+  const [showPassword, setShowPassword] = useState(false);
 
   // <HTMLFormElement> tells TypeScript the event comes from a form, so
   // event.currentTarget can be passed to new FormData(...).
@@ -50,30 +56,72 @@ export default function SignInPage() {
   }
 
   return (
-    <main className="mx-auto max-w-sm px-6 py-12">
-      <h1 className="text-3xl font-bold">Sign in</h1>
+    // flex-1 + items-center: the card sits in the middle of the free space.
+    <main className="flex flex-1 items-center justify-center px-4 py-12">
+      <div className={`rise w-full max-w-md ${card} p-8`}>
+        <div className="flex flex-col items-center text-center">
+          <Image src="/icon.svg" alt="" width={48} height={48} className="rounded-xl shadow-card" />
+          <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight">Welcome back</h1>
+          <p className="mt-1 text-muted">Sign in to compare your CV with any job.</p>
+        </div>
 
-      <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
-          Email
-          <input name="email" type="email" required autoComplete="email" className="rounded border px-3 py-2" />
-        </label>
+        <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Email
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@example.com"
+              className={field}
+            />
+          </label>
 
-        <label className="flex flex-col gap-1">
-          Password
-          {/* current-password tells password managers to fill in a saved password */}
-          <input name="password" type="password" required autoComplete="current-password" className="rounded border px-3 py-2" />
-        </label>
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Password
+            {/* relative: lets the Show button sit inside the field's right edge. */}
+            <span className="relative">
+              {/* current-password tells password managers to fill in a saved password */}
+              <input
+                name="password"
+                type={showPassword ? "text" : "password"}
+                required
+                autoComplete="current-password"
+                className={`${field} pr-16`}
+              />
+              <button
+                type="button" // not a submit button: it only toggles visibility
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-2 my-auto h-8 rounded-lg px-2 text-xs font-semibold text-muted hover:bg-sunken hover:text-ink"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </span>
+          </label>
 
-        {/* Only rendered when there is an error. role="alert" makes screen
-            readers announce it (accessibility). */}
-        {error && <p role="alert" className="text-red-600">{error}</p>}
+          {/* Only rendered when there is an error. role="alert" makes screen
+              readers announce it (accessibility). */}
+          {error && (
+            <p role="alert" className="rounded-xl bg-bad-soft px-3 py-2 text-sm text-bad">
+              {error}
+            </p>
+          )}
 
-        {/* disabled while pending, so the request can't be sent twice */}
-        <button type="submit" disabled={isPending} className="rounded bg-black px-4 py-2 text-white disabled:opacity-50">
-          {isPending ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+          {/* disabled while pending, so the request can't be sent twice */}
+          <button type="submit" disabled={isPending} className={`${button.primary} mt-2 w-full py-3`}>
+            {isPending ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-muted">
+          New here?{" "}
+          <Link href="/sample" className="font-semibold text-accent hover:underline">
+            Explore the sample CVs
+          </Link>
+        </p>
+      </div>
     </main>
   );
 }

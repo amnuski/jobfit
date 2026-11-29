@@ -8,7 +8,8 @@ import { authClient } from "@/lib/auth-client";
 
 // Named export (not default): imports must use the real name, which makes
 // searching and renaming easier. Only pages need `export default`.
-export function SignOutButton() {
+// className is passed in by the header, so the button looks like its links.
+export function SignOutButton({ className }: { className?: string }) {
   const router = useRouter();
 
   async function handleClick() {
@@ -22,8 +23,8 @@ export function SignOutButton() {
   }
 
   return (
-    // Styled like the header's links, so it sits in line with them.
-    <button onClick={handleClick} className="hover:underline">
+    // type="button": not a form submit button, just a click action.
+    <button type="button" onClick={handleClick} className={className}>
       Sign out
     </button>
   );

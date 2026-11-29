@@ -1,26 +1,234 @@
 @import "tailwindcss";
 
+/* ---------------------------------------------------------------------------
+   Dark mode by CLASS, not only by device setting.
+   Tailwind's `dark:` variant now applies when <html> has class="dark". The
+   theme script in layout.tsx sets that class before the page shows (no white
+   flash), and the header's theme switch changes it.
+   :where() keeps the selector's priority low, so it never fights other CSS.
+   ------------------------------------------------------------------------- */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Design tokens: every color the app uses, defined ONCE per theme.
+   Components use names like bg-surface or text-muted, so switching theme only
+   swaps these values.
+   The brand is the "Fit" green from the mockup, extended into a fresh
+   emerald → cyan → blue gradient, with amber and rose as warm accents.
+   ------------------------------------------------------------------------- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f6f8fc; /* the page: a cool, bright white */
+  --surface: #ffffff; /* cards */
+  --sunken: #eef2f8; /* inputs, chips, hover backgrounds */
+  --ink: #0f172a; /* main text: deep navy */
+  --muted: #556075; /* secondary text */
+  --line: #e2e7f0; /* borders */
+  --accent: #047857; /* emerald, dark enough for text on white */
+  --accent-strong: #065f46;
+  --accent-soft: #d1fae5;
+  --warn: #b45309; /* amber */
+  --warn-soft: #fef3c7;
+  --bad: #be123c; /* rose */
+  --bad-soft: #ffe4e6;
+
+  /* The brand gradient. For buttons the colors are dark enough that white
+     text on them stays readable (contrast above 4.5:1). */
+  --brand: linear-gradient(110deg, #047857 0%, #0e7490 55%, #1d4ed8 100%);
+  --on-brand: #ffffff; /* text on the gradient */
+  /* Brighter version for big gradient headline text. */
+  --brand-text: linear-gradient(100deg, #059669 0%, #0891b2 50%, #2563eb 100%);
+
+  /* The colored glows in the page background ("aurora"). */
+  --glow-1: rgb(16 185 129 / 0.26); /* emerald, top left */
+  --glow-2: rgb(56 189 248 / 0.28); /* sky, top right */
+  --glow-3: rgb(251 113 133 / 0.2); /* rose, bottom */
+
+  --glass-border: rgb(255 255 255 / 0.75);
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 16px 40px -20px rgb(15 23 42 / 0.25);
+  color-scheme: light; /* native parts (scrollbars, pickers) match */
 }
 
+.dark {
+  --bg: #060912; /* deep night navy */
+  --surface: #0d1322;
+  --sunken: #151c30;
+  --ink: #e6ebf5;
+  --muted: #94a0b8;
+  --line: #1f2840;
+  /* Brighter colors: the light-theme ones are too dark to read here. */
+  --accent: #34d399;
+  --accent-strong: #6ee7b7;
+  --accent-soft: rgb(52 211 153 / 0.14);
+  --warn: #fbbf24;
+  --warn-soft: rgb(251 191 36 / 0.14);
+  --bad: #fb7185;
+  --bad-soft: rgb(251 113 133 / 0.14);
+
+  --brand: linear-gradient(110deg, #10b981 0%, #06b6d4 55%, #3b82f6 100%);
+  --on-brand: #04111f; /* dark text on the bright gradient */
+  --brand-text: linear-gradient(100deg, #34d399 0%, #22d3ee 50%, #60a5fa 100%);
+
+  --glow-1: rgb(16 185 129 / 0.22);
+  --glow-2: rgb(14 165 233 / 0.2);
+  --glow-3: rgb(244 63 94 / 0.13);
+
+  --glass-border: rgb(255 255 255 / 0.08);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 20px 50px -24px rgb(0 0 0 / 0.9);
+  color-scheme: dark;
+}
+
+/* Makes the tokens usable as Tailwind classes: --color-surface → bg-surface,
+   text-surface, border-surface... `inline` = use the variable itself, so the
+   class follows the theme. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-on-brand: var(--on-brand);
+  /* Old names, kept so pages not yet redesigned still work. */
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+
+  /* Fonts from layout.tsx: Geist for reading, Bricolage Grotesque (a bold,
+     characterful modern sans) for headlines, Geist Mono for numbers. */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
+
+  --shadow-card: var(--shadow);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* --- Our own utility classes (usable with hover:, dark:, sm: like any other) */
+
+/* A background of the brand gradient: buttons, number badges, banners. */
+@utility bg-brand {
+  background-image: var(--brand);
+}
+
+/* Gradient-colored text: the gradient is painted behind the text and then
+   clipped to the letters' shapes. */
+@utility text-brand {
+  background-image: var(--brand-text);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* Frosted glass: a see-through surface that blurs what's behind it. */
+@utility glass {
+  background-color: color-mix(in oklab, var(--surface) 72%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+}
+
+@layer base {
+  body {
+    color: var(--ink);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    /* The aurora: three big, soft color glows on top of the page color.
+       radial-gradient(size at position, color, transparent) draws one glow.
+       fixed = they stay in place while the page scrolls over them. */
+    background:
+      radial-gradient(60rem 40rem at 8% -12%, var(--glow-1), transparent 62%),
+      radial-gradient(52rem 36rem at 96% -6%, var(--glow-2), transparent 60%),
+      radial-gradient(44rem 30rem at 55% 112%, var(--glow-3), transparent 62%), var(--bg);
+    background-attachment: fixed;
+    /* A smooth fade when switching theme. */
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  /* Visible keyboard focus everywhere: a green ring when you Tab to a link,
+     button or field (but not when clicking with a mouse). */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------------------------------------------------------------------------
+   Motion
+   ------------------------------------------------------------------------- */
+
+/* A gentle "rise into place" for page sections. Elements get class="rise" and
+   an optional delay (style={{ animationDelay: "120ms" }}), so they appear one
+   after another. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* The score ring fills up from empty. --ring-from (set on the element) is the
+   "empty" position; it animates to the element's own stroke-dashoffset. */
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: var(--ring-from);
+  }
+}
+
+.ring-fill {
+  animation: ring-fill 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s both;
+}
+
+/* A slow float for decorative shapes. */
+@keyframes float {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.float {
+  animation: float 6s ease-in-out infinite;
+}
+
+/* A "working…" bar for waits of unknown length: a gradient stripe that keeps
+   sliding across its track. Honest: it shows activity, not fake progress. */
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.progress-slide {
+  animation: slide 1.4s ease-in-out infinite;
+}
+
+/* People who set "reduce motion" on their device get no animations at all. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
