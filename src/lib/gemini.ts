@@ -12,6 +12,13 @@ import { GoogleGenAI } from "@google/genai";
 // Keep scripts/check-gemini.mts's default the same.
 export const GEMINI_MODEL = "gemini-3.6-flash";
 
+// Used when GEMINI_MODEL is busy (503) or its free limit is used up (429).
+// Free-tier limits are counted per model, and a lighter "lite" model is less
+// often overloaded: on 2026-11-29 it answered while 3.6-flash said "high
+// demand". It's less accurate, but our evidence check still guards every
+// "you have this skill" claim.
+export const GEMINI_FALLBACK_MODEL = "gemini-3.1-flash-lite";
+
 // The package could also find GEMINI_API_KEY in process.env by itself, but
 // checking it here gives a clear error message instead of a confusing one
 // on the first request.
