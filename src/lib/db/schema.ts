@@ -1,7 +1,8 @@
 // Our own tables (the auth tables live in auth-schema.ts, which is generated
 // by `npm run auth:generate` and must never be edited by hand).
-import { index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth-schema"; // tables in different files connect via imports
+import type { MatchResult } from "@/lib/match/types";
 
 // One row per uploaded CV. There is deliberately no column for the PDF file:
 // we store only the extracted text ("data minimization"). Data we never store
@@ -36,4 +37,51 @@ export const cv = pgTable(
   // An index makes "give me this user's CVs" fast, like the index of a book.
   // Postgres does not create indexes for foreign keys automatically.
   (table) => [index("cv_user_id_idx").on(table.userId)],
+);
+
+// One row per comparison of a CV with a job description.
+export const match = pgTable(
+  "match",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+
+    // Owner, like cv.userId: deleting the user deletes their matches.
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+
+    // Which CV was compared. cv.id is a uuid, so this is a uuid too.
+    // Cascade: deleting a CV deletes its matches, because results quote
+    // lines from the CV and must not outlive it.
+    cvId: uuid("cv_id")
+      .notNull()
+      .references(() => cv.id, { onDelete: "cascade" }),
+
+    jobTitle: text("job_title").notNull(), // e.g. "Frontend Developer", read from the ad
+    company: text("company"), // no .notNull(): may be empty (NULL) if the ad doesn't say
+    jobDescription: text("job_description").notNull(), // the pasted ad, as typed
+
+    // 0-100, calculated by OUR code from the skills (Step 6), not by Gemini.
+    // Its own column (not inside `result`) so lists can show and sort it cheaply.
+    score: integer("score").notNull(),
+
+    // jsonb = JSON stored in Postgres's compact binary format. .$type<...>()
+    // tells TypeScript what's inside, so reading result.gaps is type-checked.
+    // (It's only a promise to TypeScript: Postgres itself doesn't check the
+    // shape, so we must only ever save a real MatchResult here.)
+    result: jsonb("result").$type<MatchResult>().notNull(),
+
+    // Which Gemini model produced this, e.g. "gemini-3.6-flash". Useful when
+    // comparing accuracy after switching models.
+    model: text("model").notNull(),
+
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    // A two-column index: makes "this user's matches, newest first" fast,
+    // which powers both "Recent matches" and the daily limit (Step 7).
+    index("match_user_id_created_at_idx").on(table.userId, table.createdAt),
+    // Makes "delete this CV's matches" fast when a CV is deleted.
+    index("match_cv_id_idx").on(table.cvId),
+  ],
 );
