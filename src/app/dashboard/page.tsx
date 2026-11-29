@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/session";
 import { listCvs, type CvSummary } from "@/lib/cv/queries";
 import { SignOutButton } from "./sign-out-button"; // "./" = same folder
 import { UploadCvForm } from "./upload-cv-form";
+import { DeleteCvButton } from "./delete-cv-button";
 
 // One shared date formatter, e.g. "29 Nov 2026". Creating it once is cheaper
 // than creating a new one for every row.
@@ -71,13 +72,17 @@ function CvList({ cvs }: { cvs: CvSummary[] }) {
     <ul className="mt-4 flex flex-col gap-3">
       {cvs.map((cv) => (
         // The database id is a perfect React key: unique and never changes.
-        <li key={cv.id} className="rounded border p-4">
-          <p className="font-medium">{cv.fileName}</p>
-          <p className="text-sm text-zinc-500">
-            {/* Ternary for "1 page" vs "2 pages" */}
-            {cv.pageCount} {cv.pageCount === 1 ? "page" : "pages"} · uploaded{" "}
-            {dateFormat.format(cv.createdAt)}
-          </p>
+        // flex + justify-between: details on the left, button on the right.
+        <li key={cv.id} className="flex items-start justify-between gap-4 rounded border p-4">
+          <div>
+            <p className="font-medium">{cv.fileName}</p>
+            <p className="text-sm text-zinc-500">
+              {/* Ternary for "1 page" vs "2 pages" */}
+              {cv.pageCount} {cv.pageCount === 1 ? "page" : "pages"} · uploaded{" "}
+              {dateFormat.format(cv.createdAt)}
+            </p>
+          </div>
+          <DeleteCvButton cvId={cv.id} fileName={cv.fileName} />
         </li>
       ))}
     </ul>

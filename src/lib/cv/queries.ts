@@ -2,7 +2,7 @@
 // filters by it, so no page or route can forget the "only your own CVs" rule:
 // the rule is written once, in this file.
 import "server-only"; // database code must never reach the browser
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { cv } from "@/lib/db/schema";
 
@@ -52,4 +52,17 @@ export async function createCv(newCv: NewCv): Promise<CvSummary> {
     createdAt: cv.createdAt,
   });
   return row;
+}
+
+// Deletes one CV, but only if it belongs to this user. Returns true if a row
+// was deleted, false if there was no such CV *for this user*.
+export async function deleteCv(userId: string, cvId: string): Promise<boolean> {
+  const deleted = await db
+    .delete(cv)
+    // and(...) = both conditions must be true: WHERE id = $1 AND user_id = $2.
+    // If someone sends another user's CV id, the user_id part doesn't match,
+    // so nothing is deleted.
+    .where(and(eq(cv.id, cvId), eq(cv.userId, userId)))
+    .returning({ id: cv.id }); // the deleted rows: an empty array if none
+  return deleted.length > 0;
 }
