@@ -22,6 +22,16 @@ export async function countMatchesToday(userId: string): Promise<number> {
   return row.value;
 }
 
+// How many matches EVERYONE saved in the last 24 hours (for the shared
+// MAX_MATCHES_PER_DAY_TOTAL cap). No user filter on purpose: it protects the
+// one Gemini quota all users share. It only returns a number, never anyone's
+// data.
+export async function countAllMatchesToday(): Promise<number> {
+  const since = new Date(Date.now() - ONE_DAY_MS);
+  const [row] = await db.select({ value: count() }).from(match).where(gte(match.createdAt, since));
+  return row.value;
+}
+
 type NewMatch = {
   userId: string;
   cvId: string;

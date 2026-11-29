@@ -2,7 +2,7 @@
 // filters by it, so no page or route can forget the "only your own CVs" rule:
 // the rule is written once, in this file.
 import "server-only"; // database code must never reach the browser
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { cv } from "@/lib/db/schema";
 
@@ -29,6 +29,13 @@ export async function listCvs(userId: string): Promise<CvSummary[]> {
     .from(cv)
     .where(eq(cv.userId, userId)) // eq = "equals": WHERE user_id = $1
     .orderBy(desc(cv.createdAt)); // desc = descending: newest first
+}
+
+// How many CVs this user has (for the MAX_CVS_PER_USER limit). count() makes
+// Postgres count the rows and send one number back.
+export async function countCvs(userId: string): Promise<number> {
+  const [row] = await db.select({ value: count() }).from(cv).where(eq(cv.userId, userId));
+  return row.value;
 }
 
 // What createCv needs. The id and createdAt are filled in by Postgres.

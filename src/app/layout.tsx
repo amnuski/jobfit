@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css"; // global styles, including Tailwind
 import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
 
 // Each font becomes a CSS variable (e.g. --font-geist-sans) used in globals.css.
 const geistSans = Geist({
@@ -81,6 +82,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             window, which phones ignore. clip, unlike hidden, also keeps the
             sticky header working.) */}
         <div className="flex flex-1 flex-col overflow-x-clip">{children}</div>
+        <SiteFooter />
       </body>
     </html>
   );

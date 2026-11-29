@@ -6,7 +6,8 @@
 
 import { useState, type ChangeEvent, type DragEvent } from "react";
 import { useRouter } from "next/navigation";
-import { MAX_FILE_BYTES } from "@/lib/cv/limits";
+import Link from "next/link";
+import { MAX_CVS_PER_USER, MAX_FILE_BYTES } from "@/lib/cv/limits";
 import { CheckIcon, UploadIcon } from "@/components/icons";
 
 // What the zone is doing right now. A "discriminated union": each state has a
@@ -18,7 +19,8 @@ type Status =
   | { kind: "done"; fileName: string }
   | { kind: "error"; message: string };
 
-export function UploadCvForm() {
+// isFull: the user already has the maximum number of CVs.
+export function UploadCvForm({ isFull = false }: { isFull?: boolean }) {
   const router = useRouter();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [isDragging, setIsDragging] = useState(false);
@@ -87,6 +89,15 @@ export function UploadCvForm() {
 
   const isUploading = status.kind === "uploading";
 
+  // At the limit: explain instead of showing a drop zone that would fail.
+  if (isFull) {
+    return (
+      <p className="rounded-3xl border-2 border-dashed border-line px-6 py-8 text-center text-sm text-muted">
+        You have {MAX_CVS_PER_USER} CVs, the most you can keep. Delete one below to upload another.
+      </p>
+    );
+  }
+
   return (
     <div>
       {/* A <label> wrapping the file input: clicking anywhere in the zone
@@ -121,6 +132,14 @@ export function UploadCvForm() {
         </span>
         <span className="mt-1 text-sm text-muted">PDF with selectable text · up to 4 MB and 10 pages</span>
       </label>
+      {/* The privacy notice, where people decide to share their CV. */}
+      <p className="mt-2 text-xs text-muted">
+        Only the text is kept, never the file. When you run a match, it&apos;s sent to Google&apos;s Gemini
+        without your contact details.{" "}
+        <Link href="/privacy" className="font-semibold text-accent hover:underline">
+          Privacy
+        </Link>
+      </p>
 
       {/* aria-live="polite": screen readers announce changes to this text. */}
       <div aria-live="polite" className="mt-3 min-h-6 text-sm">

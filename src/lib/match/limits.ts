@@ -11,3 +11,9 @@ export const MAX_JOB_DESCRIPTION_LENGTH = 15_000;
 // hours, from the saved matches (failed attempts aren't saved, so they don't
 // count).
 export const MAX_MATCHES_PER_DAY = 10;
+
+// The cap for EVERYONE together, over the last 24 hours. All users share one
+// Gemini API key and its free daily quota, so without this a few busy users
+// could use it all up. (A match uses 1-2 Gemini requests: 2 when it falls
+// back to the second model.)
+export const MAX_MATCHES_PER_DAY_TOTAL = 100;

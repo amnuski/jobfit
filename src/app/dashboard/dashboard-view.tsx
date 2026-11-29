@@ -9,6 +9,7 @@ import type { ReactNode } from "react";
 import type { CvSummary } from "@/lib/cv/queries";
 import type { RecentMatch } from "@/lib/match/queries";
 import { MAX_MATCHES_PER_DAY } from "@/lib/match/limits";
+import { MAX_CVS_PER_USER } from "@/lib/cv/limits";
 import { PageHeading } from "@/components/page-heading";
 import { scoreBand, scorePill } from "@/components/score-ring";
 import { ArrowRightIcon, FileIcon, SparkIcon, TargetIcon } from "@/components/icons";
@@ -53,7 +54,12 @@ export function DashboardView({ firstName, cvs, matches, matchesLeft }: Props) {
       {/* Three quick numbers, always side by side: compact tiles on phones
           (icon above the number), wider cards from 640 px up. */}
       <div className="rise mt-8 grid grid-cols-3 gap-2 sm:gap-4" style={{ animationDelay: "80ms" }}>
-        <Stat label="CVs uploaded" value={cvs.length} color="sky" icon={<FileIcon className="h-5 w-5" />} />
+        <Stat
+          label="CVs uploaded"
+          value={`${cvs.length} / ${MAX_CVS_PER_USER}`}
+          color="sky"
+          icon={<FileIcon className="h-5 w-5" />}
+        />
         <Stat
           label="Matches left today"
           value={`${matchesLeft} / ${MAX_MATCHES_PER_DAY}`}
@@ -82,7 +88,8 @@ export function DashboardView({ firstName, cvs, matches, matchesLeft }: Props) {
             Your CVs
           </h2>
           <div className="mt-4">
-            <UploadCvForm />
+            {/* The server enforces the limit too; this just explains it early. */}
+            <UploadCvForm isFull={cvs.length >= MAX_CVS_PER_USER} />
           </div>
           <CvList cvs={cvs} />
         </section>

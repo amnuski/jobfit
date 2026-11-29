@@ -7,10 +7,11 @@ import { isUuid } from "@/lib/ids";
 import { getCvContent } from "@/lib/cv/queries";
 import { analyzeMatch, type AnalyzedMatch } from "@/lib/match/analyze";
 import { MatchError, type MatchErrorCode } from "@/lib/match/errors";
-import { countMatchesToday, createMatch } from "@/lib/match/queries";
+import { countAllMatchesToday, countMatchesToday, createMatch } from "@/lib/match/queries";
 import {
   MAX_JOB_DESCRIPTION_LENGTH,
   MAX_MATCHES_PER_DAY,
+  MAX_MATCHES_PER_DAY_TOTAL,
   MIN_JOB_DESCRIPTION_LENGTH,
 } from "@/lib/match/limits";
 
@@ -64,10 +65,22 @@ export async function POST(request: Request) {
   }
   const { cvId, jobDescription } = parsed.data;
 
-  // 3. Daily limit, checked before the (slow, quota-using) Gemini call.
-  if ((await countMatchesToday(user.id)) >= MAX_MATCHES_PER_DAY) {
+  // 3. Daily limits, checked before the (slow, quota-using) Gemini call:
+  //    yours, and everyone's together (all users share one Gemini quota).
+  //    Promise.all runs both counts at the same time.
+  const [usedByYou, usedByEveryone] = await Promise.all([
+    countMatchesToday(user.id),
+    countAllMatchesToday(),
+  ]);
+  if (usedByYou >= MAX_MATCHES_PER_DAY) {
     return Response.json(
       { error: `You've used all ${MAX_MATCHES_PER_DAY} matches for today. Please try again tomorrow.` },
+      { status: 429 },
+    );
+  }
+  if (usedByEveryone >= MAX_MATCHES_PER_DAY_TOTAL) {
+    return Response.json(
+      { error: "JobFit has reached today's free limit for everyone. Please try again tomorrow." },
       { status: 429 },
     );
   }

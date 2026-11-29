@@ -116,7 +116,15 @@ export default function SignInPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-muted">
+        <p className="mt-6 text-center text-xs text-muted">
+          By signing in, you agree to how JobFit handles your data, explained in the{" "}
+          <Link href="/privacy" className="font-semibold text-accent hover:underline">
+            privacy notice
+          </Link>
+          .
+        </p>
+
+        <p className="mt-3 text-center text-sm text-muted">
           New here?{" "}
           <Link href="/sample" className="font-semibold text-accent hover:underline">
             Try a sample match

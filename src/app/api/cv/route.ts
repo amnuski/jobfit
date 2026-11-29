@@ -6,7 +6,8 @@
 // limit request bodies to 1 MB by default, and CVs can be up to 4 MB.
 import { getUser } from "@/lib/session";
 import { CvFileError, extractCvText } from "@/lib/cv/extract";
-import { createCv } from "@/lib/cv/queries";
+import { countCvs, createCv } from "@/lib/cv/queries";
+import { MAX_CVS_PER_USER } from "@/lib/cv/limits";
 
 // Long file names are cut to this length, so the list stays readable and
 // nobody can store a huge string in the file_name column.
@@ -21,6 +22,16 @@ export async function POST(request: Request) {
     // Response.json(body, { status }) builds a JSON reply with that status
     // code. 401 = "Unauthorized" (really means "not signed in").
     return Response.json({ error: "Please sign in first." }, { status: 401 });
+  }
+
+  // 1b. Room for another CV? Checked before reading the file (up to 4 MB),
+  //     so a full account costs the server no work. 409 = "Conflict": the
+  //     request is fine, but clashes with the current state (5 CVs already).
+  if ((await countCvs(user.id)) >= MAX_CVS_PER_USER) {
+    return Response.json(
+      { error: `You can keep up to ${MAX_CVS_PER_USER} CVs. Delete one to upload another.` },
+      { status: 409 },
+    );
   }
 
   // 2. Read the form. formData() throws if the body isn't form data at all

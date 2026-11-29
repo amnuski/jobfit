@@ -5,6 +5,7 @@
 
 import { useEffect, useState, type SubmitEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 // limits.ts has no server code, so the browser may import it.
 import {
   MAX_JOB_DESCRIPTION_LENGTH,
@@ -120,7 +121,13 @@ export function MatchForm({ cvs, matchesLeft, initialCvId }: Props) {
         <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-xl ${tint.rose}`}>
           <EyeOffIcon className="h-4 w-4" />
         </span>
-        Your email, phone number, links and name are removed before your CV is sent to Gemini.
+        <span>
+          Your email, phone number, links and name are removed before your CV is sent to Google&apos;s
+          Gemini (free tier), which may use it to improve Google&apos;s products.{" "}
+          <Link href="/privacy" className="font-semibold text-accent hover:underline">
+            Privacy
+          </Link>
+        </span>
       </p>
 
       {error && (
