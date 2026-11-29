@@ -3,13 +3,14 @@
 // signed-in users get, plus quick switches to other jobs and candidates.
 // Shareable: put a link in your CV and a recruiter sees a result in one click.
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { findSampleCv, sampleCvs } from "@/data/sample-cvs";
 import { findSampleJob, sampleJobs } from "@/data/sample-jobs";
 import { findSampleMatch, SAMPLE_MATCHES_DATE } from "@/data/sample-matches";
 import { MatchResultView } from "@/components/match-result";
+import { Skeleton } from "@/components/page-heading";
 import { scoreBand, scorePill } from "@/components/score-ring";
 import { ArrowLeftIcon, SparkIcon } from "@/components/icons";
 import { button, card } from "@/components/ui";
@@ -41,14 +42,15 @@ export async function generateMetadata({ params }: PageProps<"/sample/[cv]/[job]
   };
 }
 
-export default async function SampleResultPage({ params }: PageProps<"/sample/[cv]/[job]">) {
-  const { cv: cvId, job: jobId } = await params;
-  const found = load(cvId, jobId);
-  if (!found) {
-    notFound(); // an address that isn't one of the 12 pairs
-  }
-  const { cv, job, match } = found;
-
+// The page itself only draws what's the SAME for every demo address (the
+// back link). Everything that depends on the address is in SampleResult,
+// inside <Suspense>. Why: with partialPrefetching (next.config.ts), a link
+// prefetches one shared "app shell" per route, so the page can appear the
+// moment you click. Reading `params` at the top would tie that shared shell
+// to one address, which Next flags in development ("URL data outside of
+// Suspense"). The 12 pages are still built in advance, so the content is
+// ready immediately; the skeleton only covers the moment after a click.
+export default function SampleResultPage({ params }: PageProps<"/sample/[cv]/[job]">) {
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6">
       <Link
@@ -58,7 +60,24 @@ export default async function SampleResultPage({ params }: PageProps<"/sample/[c
         <ArrowLeftIcon className="h-4 w-4" />
         All sample candidates
       </Link>
+      <Suspense fallback={<SampleResultSkeleton />}>
+        {/* The params Promise is passed down unopened; the child awaits it. */}
+        <SampleResult params={params} />
+      </Suspense>
+    </main>
+  );
+}
 
+async function SampleResult({ params }: Pick<PageProps<"/sample/[cv]/[job]">, "params">) {
+  const { cv: cvId, job: jobId } = await params;
+  const found = load(cvId, jobId);
+  if (!found) {
+    notFound(); // an address that isn't one of the 12 pairs
+  }
+  const { cv, job, match } = found;
+
+  return (
+    <>
       {/* Who this is, and quick switches to the other pairs. */}
       <section className={`rise ${card} mb-6 p-5`}>
         <div className="flex flex-wrap items-center gap-4">
@@ -116,7 +135,22 @@ export default async function SampleResultPage({ params }: PageProps<"/sample/[c
           </>
         }
       />
-    </main>
+    </>
+  );
+}
+
+// Grey pulsing placeholders in the page's shape, shown for the moment after a
+// click until the result streams in.
+function SampleResultSkeleton() {
+  return (
+    <div className="space-y-6">
+      <Skeleton className="h-40" />
+      <Skeleton className="h-56" />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <Skeleton className="h-80" />
+        <Skeleton className="h-80" />
+      </div>
+    </div>
   );
 }
 
