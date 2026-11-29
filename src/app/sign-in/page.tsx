@@ -119,7 +119,7 @@ export default function SignInPage() {
         <p className="mt-6 text-center text-sm text-muted">
           New here?{" "}
           <Link href="/sample" className="font-semibold text-accent hover:underline">
-            Explore the sample CVs
+            Try a sample match
           </Link>
         </p>
       </div>

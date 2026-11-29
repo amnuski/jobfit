@@ -7,7 +7,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ScoreRing } from "@/components/score-ring";
 import { button, card, chip, tint } from "@/components/ui";
-import { CheckIcon, CrossIcon, ListIcon, ShieldIcon, TargetIcon } from "@/components/icons";
+import { ArrowRightIcon, CheckIcon, CrossIcon, ListIcon, ShieldIcon, TargetIcon } from "@/components/icons";
+import { findSampleJob } from "@/data/sample-jobs";
+import { findSampleMatch } from "@/data/sample-matches";
 
 export default function Home() {
   return (
@@ -53,7 +55,7 @@ function Hero() {
 
         <div className="rise mt-8 flex flex-wrap gap-3" style={{ animationDelay: "240ms" }}>
           <Link href="/sample" className={`${button.primary} px-6 py-3 text-base`}>
-            Explore sample CVs
+            Try a sample match
             <span aria-hidden="true">→</span>
           </Link>
           <Link href="/sign-in" className={`${button.secondary} px-6 py-3 text-base`}>
@@ -79,10 +81,22 @@ function Hero() {
   );
 }
 
+// The demo pair shown on the home page: a real saved result (sample-matches.ts).
+const PREVIEW = { cvId: "sam", jobId: "frontend-developer" };
+
 // An example result, drawn with HTML (not an image), so visitors see at a
-// glance what JobFit gives them. It's labelled "Example" so nobody mistakes
-// it for their own result.
+// glance what JobFit gives them. It uses a REAL saved demo result, and the
+// whole card links to that result's full page.
 function HeroPreview() {
+  const job = findSampleJob(PREVIEW.jobId);
+  const match = findSampleMatch(PREVIEW.cvId, PREVIEW.jobId);
+  if (!job || !match) return null; // a test makes sure this pair exists
+
+  const skills = match.result.skillsYouHave.slice(0, 4); // the first four proven skills
+  // Show a required gap if there is one, otherwise any gap.
+  const gap = match.result.gaps.find((g) => g.importance === "required") ?? match.result.gaps[0];
+  const proof = skills[0]?.evidence;
+
   return (
     <div className="rise relative mx-auto w-full max-w-md" style={{ animationDelay: "200ms" }}>
       {/* Colored glows behind the card. blur-3xl softens them into light. */}
@@ -102,38 +116,49 @@ function HeroPreview() {
         <div className="mt-2 h-2 w-36 rounded-full bg-sunken" />
       </div>
 
-      {/* The result card itself, gently floating up and down. Solid (not
-          glass), so the tilted page behind it doesn't show through. */}
-      <div className="float relative rounded-3xl border border-line bg-surface p-6 shadow-card">
+      {/* The result card itself, gently floating up and down, and a link to
+          the full demo result. Solid (not glass), so the tilted page behind
+          it doesn't show through. */}
+      <Link
+        href={`/sample/${PREVIEW.cvId}/${PREVIEW.jobId}`}
+        className="float group relative block rounded-3xl border border-line bg-surface p-6 shadow-card transition hover:border-accent/40"
+      >
         <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-muted uppercase">Example result</p>
-            <p className="mt-1 font-display text-xl font-bold">Frontend Developer</p>
-            <p className="text-sm text-muted">Brightleaf Labs</p>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wider text-muted uppercase">Example · Sam Example</p>
+            <p className="mt-1 font-display text-xl font-bold">{job.title}</p>
+            <p className="text-sm text-muted">{job.company}</p>
           </div>
-          <ScoreRing score={90} size={104} />
+          <ScoreRing score={match.score} size={104} />
         </div>
 
         <div className="mt-6 flex flex-wrap gap-2">
-          {["React", "TypeScript", "Tailwind CSS", "REST APIs"].map((skill) => (
-            <span key={skill} className={`${chip} ${tint.emerald}`}>
+          {skills.map((skill) => (
+            <span key={skill.name} className={`${chip} ${tint.emerald}`}>
               <CheckIcon className="h-3.5 w-3.5" />
-              {skill}
+              {skill.name}
             </span>
           ))}
-          <span className={`${chip} ${tint.amber}`}>
-            <CrossIcon className="h-3.5 w-3.5" />
-            Unit testing
-          </span>
+          {gap && (
+            <span className={`${chip} ${tint.amber}`}>
+              <CrossIcon className="h-3.5 w-3.5" />
+              {gap.name}
+            </span>
+          )}
         </div>
 
-        <figure className="mt-6 rounded-2xl bg-sunken/70 p-4">
-          <figcaption className="text-xs font-semibold text-muted">Proof from the CV</figcaption>
-          <blockquote className="mt-1 text-sm italic">
-            “Built 12 responsive pages in React and Tailwind CSS from Figma designs.”
-          </blockquote>
-        </figure>
-      </div>
+        {proof && (
+          <figure className="mt-6 rounded-2xl bg-sunken/70 p-4">
+            <figcaption className="text-xs font-semibold text-muted">Proof from the CV</figcaption>
+            <blockquote className="mt-1 text-sm italic">“{proof}”</blockquote>
+          </figure>
+        )}
+
+        <p className="mt-4 flex items-center gap-1.5 text-sm font-semibold text-accent">
+          See the full result
+          <ArrowRightIcon className="h-4 w-4 transition group-hover:translate-x-0.5" />
+        </p>
+      </Link>
     </div>
   );
 }
@@ -234,7 +259,7 @@ function CallToAction() {
         </p>
         <div className="relative mt-6 flex flex-wrap gap-3">
           <Link href="/sample" className="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-slate-900 transition hover:-translate-y-px">
-            Explore sample CVs
+            Try a sample match
           </Link>
           <Link href="/sign-in" className="rounded-xl border border-current/30 px-5 py-3 text-sm font-semibold transition hover:bg-white/10">
             Sign in
