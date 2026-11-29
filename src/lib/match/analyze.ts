@@ -6,13 +6,13 @@
 //   5. check evidence, score it    (process.ts)
 // SERVER ONLY: it uses the Gemini API key.
 import "server-only";
-import { ApiError, ThinkingLevel } from "@google/genai";
+import { ThinkingLevel } from "@google/genai";
 import { gemini, GEMINI_FALLBACK_MODEL, GEMINI_MODEL } from "@/lib/gemini";
 import { redactContactDetails } from "@/lib/cv/redact";
 import { buildPrompt, SYSTEM_INSTRUCTION } from "./prompt";
 import { geminiReplyJsonSchema, parseReply } from "./reply";
 import { processReply, type ProcessedMatch } from "./process";
-import { MatchError } from "./errors";
+import { classifyError, MatchError } from "./errors";
 
 // Tried in this order. If the first is busy or out of free quota, the second
 // gets a chance. (`as const` makes the list read-only.)
@@ -82,20 +82,6 @@ async function callGemini(prompt: string): Promise<{ text: string | undefined; m
 
   // Every model failed with a temporary problem.
   throw new MatchError(lastProblem);
-}
-
-// Sorts an error from the Gemini call into what we should do about it.
-function classifyError(error: unknown): "busy" | "rate-limited" | "other" {
-  if (error instanceof ApiError) {
-    if (error.status === 429) return "rate-limited"; // 429 = Too Many Requests (quota used up)
-    if (error.status >= 500) return "busy"; // 503 = overloaded ("high demand")
-    return "other";
-  }
-  // The connection failed or dropped ("fetch failed", which we saw in Steps
-  // 3 and 6), or our timeout fired (a DOMException named TimeoutError).
-  if (error instanceof TypeError && error.message === "fetch failed") return "busy";
-  if (error instanceof DOMException && error.name === "TimeoutError") return "busy";
-  return "other";
 }
 
 // Pauses for `ms` milliseconds. setTimeout uses callbacks, so we wrap it in

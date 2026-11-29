@@ -25,8 +25,9 @@ export type SkillGap = {
   howToClose: string; // a short, practical suggestion
   // Why it's a gap:
   //  "not-in-cv"          = Gemini found nothing about it in the CV
-  //  "evidence-not-found" = Gemini said you have it, but the quote it gave
-  //                         isn't in your CV, so we don't trust that claim
+  //  "evidence-not-found" = Gemini said you have it, but neither its quote
+  //                         nor the skill's name is in your CV, so we don't
+  //                         trust that claim
   reason: "not-in-cv" | "evidence-not-found";
 };
 

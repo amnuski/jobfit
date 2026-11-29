@@ -54,6 +54,19 @@ export async function createCv(newCv: NewCv): Promise<CvSummary> {
   return row;
 }
 
+// One CV's full text, for matching. Returns null if there is no such CV for
+// this user, so nobody can match against someone else's CV.
+export async function getCvContent(userId: string, cvId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ content: cv.content })
+    .from(cv)
+    .where(and(eq(cv.id, cvId), eq(cv.userId, userId)))
+    .limit(1); // we only need one row; stop searching after it
+  // `row?.content` is undefined when nothing was found; `?? null` turns
+  // that into null, matching the declared return type.
+  return row?.content ?? null;
+}
+
 // Deletes one CV, but only if it belongs to this user. Returns true if a row
 // was deleted, false if there was no such CV *for this user*.
 export async function deleteCv(userId: string, cvId: string): Promise<boolean> {

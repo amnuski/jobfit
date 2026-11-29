@@ -1,7 +1,7 @@
 // Tests for the evidence check, the score formula and processReply.
 // They use fake Gemini replies, so they need no network and cost nothing.
 import { describe, expect, it } from "vitest";
-import { calculateScore, isQuoteInText, processReply } from "./process";
+import { calculateScore, findLineContaining, isQuoteInText, processReply } from "./process";
 import type { GeminiReply } from "./reply";
 import type { MatchedSkill, SkillGap } from "./types";
 
@@ -60,6 +60,16 @@ describe("isQuoteInText", () => {
   it("rejects an empty quote", () => {
     expect(isQuoteInText("", CV)).toBe(false);
     expect(isQuoteInText(" • ", CV)).toBe(false); // only punctuation = empty
+  });
+});
+
+describe("findLineContaining", () => {
+  it("returns the first line that names the phrase, trimmed", () => {
+    expect(findLineContaining("React", CV)).toBe("Skills: JavaScript, React,   Git");
+  });
+
+  it("returns null when no line has the phrase as whole words", () => {
+    expect(findLineContaining("Java", CV)).toBeNull();
   });
 });
 
@@ -133,6 +143,31 @@ describe("processReply", () => {
     expect(result.result.skillsYouHave).toEqual([]);
     expect(result.result.gaps[0].reason).toBe("evidence-not-found");
     expect(result.score).toBe(0);
+  });
+
+  it("still accepts a claim with a sloppy quote when the skill's name is in the CV", () => {
+    // Seen in real testing: React is plainly in the CV, but Gemini's quote
+    // wasn't word for word. The CV line naming React becomes the evidence.
+    const result = processReply(
+      reply([skill({ name: "React", inCv: true, evidence: "Builds React applications daily" })]),
+      CV,
+      NO_REDACTIONS,
+    );
+
+    expect(result.result.skillsYouHave).toEqual([
+      { name: "React", importance: "required", evidence: "Skills: JavaScript, React,   Git" },
+    ]);
+  });
+
+  it("doesn't let a skill's name match inside a longer word", () => {
+    // "Java" only appears inside "JavaScript", so the claim isn't trusted.
+    const result = processReply(
+      reply([skill({ name: "Java", inCv: true, evidence: "5 years of Java" })]),
+      CV,
+      NO_REDACTIONS,
+    );
+
+    expect(result.result.gaps[0]).toMatchObject({ name: "Java", reason: "evidence-not-found" });
   });
 
   it("skips duplicate skills, ignoring case", () => {

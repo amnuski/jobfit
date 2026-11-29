@@ -14,7 +14,8 @@ export function DeleteCvButton({ cvId, fileName }: { cvId: string; fileName: str
   async function handleClick() {
     // confirm() shows the browser's built-in OK/Cancel box and returns true
     // for OK. Deleting can't be undone, so we ask first.
-    if (!confirm(`Delete "${fileName}"? This can't be undone.`)) {
+    // Its matches are deleted too (cascade in the database, Step 5), so say so.
+    if (!confirm(`Delete "${fileName}" and all its matches? This can't be undone.`)) {
       return;
     }
     setError(null);

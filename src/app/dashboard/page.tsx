@@ -2,8 +2,10 @@
 // No "use client", so these are Server Components: they run on the server,
 // can call the database, and only their HTML reaches the browser.
 import { Suspense } from "react";
+import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { listCvs, type CvSummary } from "@/lib/cv/queries";
+import { listRecentMatches, type RecentMatch } from "@/lib/match/queries";
 import { SignOutButton } from "./sign-out-button"; // "./" = same folder
 import { UploadCvForm } from "./upload-cv-form";
 import { DeleteCvButton } from "./delete-cv-button";
@@ -34,8 +36,9 @@ async function DashboardContent() {
   // Redirects logged-out visitors to /sign-in before anything private is
   // produced, so their browser never receives the name, email or CVs.
   const user = await requireUser();
-  // Only this user's CVs: listCvs filters by user.id.
-  const cvs = await listCvs(user.id);
+  // Only this user's CVs and matches: both queries filter by user.id.
+  // Promise.all runs the two queries at the same time.
+  const [cvs, matches] = await Promise.all([listCvs(user.id), listRecentMatches(user.id)]);
 
   return (
     // <>...</> is a fragment: groups elements without adding a <div>.
@@ -43,6 +46,16 @@ async function DashboardContent() {
       <p className="mt-4">
         Signed in as <strong>{user.name}</strong> ({user.email})
       </p>
+
+      <section className="mt-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-xl font-semibold">Recent matches</h2>
+          <Link href="/match" className="rounded bg-black px-4 py-2 text-white">
+            Match a CV with a job
+          </Link>
+        </div>
+        <MatchList matches={matches} />
+      </section>
 
       <section className="mt-10">
         <h2 className="text-xl font-semibold">Upload a CV</h2>
@@ -57,6 +70,37 @@ async function DashboardContent() {
 
       <SignOutButton />
     </>
+  );
+}
+
+function MatchList({ matches }: { matches: RecentMatch[] }) {
+  if (matches.length === 0) {
+    return <p className="mt-4 text-zinc-500">No matches yet. Compare a CV with a job ad to start.</p>;
+  }
+
+  return (
+    <ul className="mt-4 flex flex-col gap-3">
+      {matches.map((m) => (
+        <li key={m.id}>
+          {/* The whole row is a link to the result page. */}
+          <Link
+            href={`/match/${m.id}`}
+            className="flex items-center justify-between gap-4 rounded border p-4 hover:bg-zinc-500/10"
+          >
+            <div>
+              <p className="font-medium">
+                {m.jobTitle}
+                {m.company && ` · ${m.company}`}
+              </p>
+              <p className="text-sm text-zinc-500">
+                {m.cvFileName} · {dateFormat.format(m.createdAt)}
+              </p>
+            </div>
+            <span className="text-2xl font-bold">{m.score}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
