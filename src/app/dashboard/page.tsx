@@ -3,7 +3,13 @@
 // can call the database, and only their HTML reaches the browser.
 import { Suspense } from "react";
 import { requireUser } from "@/lib/session";
+import { listCvs, type CvSummary } from "@/lib/cv/queries";
 import { SignOutButton } from "./sign-out-button"; // "./" = same folder
+import { UploadCvForm } from "./upload-cv-form";
+
+// One shared date formatter, e.g. "29 Nov 2026". Creating it once is cheaper
+// than creating a new one for every row.
+const dateFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" });
 
 // Not async and doesn't read the session, so Next can prerender this part
 // into the "static shell" that loads instantly.
@@ -12,10 +18,10 @@ export default function DashboardPage() {
     <main className="mx-auto max-w-2xl px-6 py-24">
       <h1 className="text-3xl font-bold">Dashboard</h1>
       {/* With cacheComponents: true (next.config.ts), anything that reads
-          cookies must be inside <Suspense>, or the build fails. The fallback
-          shows until the session part streams in. */}
+          cookies or the database must be inside <Suspense>, or the build
+          fails. The fallback shows until the private part streams in. */}
       <Suspense fallback={<p className="mt-4">Loading…</p>}>
-        <Welcome />
+        <DashboardContent />
       </Suspense>
     </main>
   );
@@ -23,20 +29,57 @@ export default function DashboardPage() {
 
 // An async Server Component (not exported: only used in this file).
 // It can `await` data before returning its JSX.
-async function Welcome() {
+async function DashboardContent() {
   // Redirects logged-out visitors to /sign-in before anything private is
-  // produced, so their browser never receives the name or email.
+  // produced, so their browser never receives the name, email or CVs.
   const user = await requireUser();
+  // Only this user's CVs: listCvs filters by user.id.
+  const cvs = await listCvs(user.id);
 
   return (
-    // <>...</> is a fragment: groups two elements without adding a <div>.
+    // <>...</> is a fragment: groups elements without adding a <div>.
     <>
       <p className="mt-4">
         Signed in as <strong>{user.name}</strong> ({user.email})
       </p>
-      {/* A Server Component can render a Client Component (not the reverse).
-          It's inside Welcome, so it only appears after the session check. */}
+
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold">Upload a CV</h2>
+        {/* A Server Component can render a Client Component (not the reverse). */}
+        <UploadCvForm />
+      </section>
+
+      <section className="mt-10">
+        <h2 className="text-xl font-semibold">Your CVs</h2>
+        <CvList cvs={cvs} />
+      </section>
+
       <SignOutButton />
     </>
+  );
+}
+
+// Props typed inline: this component receives one prop, `cvs`, an array of
+// CvSummary objects (CvSummary[]).
+function CvList({ cvs }: { cvs: CvSummary[] }) {
+  // An "empty state": a friendly message instead of a blank space.
+  if (cvs.length === 0) {
+    return <p className="mt-4 text-zinc-500">No CVs yet. Upload one above.</p>;
+  }
+
+  return (
+    <ul className="mt-4 flex flex-col gap-3">
+      {cvs.map((cv) => (
+        // The database id is a perfect React key: unique and never changes.
+        <li key={cv.id} className="rounded border p-4">
+          <p className="font-medium">{cv.fileName}</p>
+          <p className="text-sm text-zinc-500">
+            {/* Ternary for "1 page" vs "2 pages" */}
+            {cv.pageCount} {cv.pageCount === 1 ? "page" : "pages"} · uploaded{" "}
+            {dateFormat.format(cv.createdAt)}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
