@@ -4,13 +4,12 @@
 // It only displays the data it's given, so it can show a saved match (the
 // /match/[id] page) or, later, a ready-made sample match for visitors.
 // A Server Component: plain HTML, no JavaScript in the browser.
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { countPoints } from "@/lib/match/process";
 import type { MatchResult, SkillImportance } from "@/lib/match/types";
 import { ScoreRing, scoreBand, scorePill, type ScoreBand } from "./score-ring";
 import { CheckIcon, CrossIcon, EyeOffIcon, FileIcon, SparkIcon } from "./icons";
-import { button, card, chip, tint } from "./ui";
+import { card, chip, tint } from "./ui";
 
 // Everything the view needs. A saved match row (plus its CV's file name) has
 // exactly these fields.
@@ -36,9 +35,9 @@ const VERDICT: Record<ScoreBand, string> = {
   low: "Low fit",
 };
 
-// `actions` replaces the buttons at the bottom; signed-in users get "New
-// match" / "Back to my CVs" by default, the public demo passes its own.
-export function MatchResultView({ match, actions }: { match: MatchResultData; actions?: ReactNode }) {
+// `actions` = the buttons at the bottom. Each page passes its own: the
+// signed-in result page (with Delete) and the public demo need different ones.
+export function MatchResultView({ match, actions }: { match: MatchResultData; actions: ReactNode }) {
   const { result } = match;
   const band = scoreBand(match.score);
 
@@ -150,20 +149,7 @@ export function MatchResultView({ match, actions }: { match: MatchResultData; ac
 
       {/* 5. What next. */}
       <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-        <div className="flex flex-wrap gap-3">
-          {/* ?? = use the default buttons only when no actions were passed. */}
-          {actions ?? (
-            <>
-              <Link href="/match" className={button.primary}>
-                <SparkIcon className="h-4 w-4" />
-                New match
-              </Link>
-              <Link href="/dashboard" className={button.secondary}>
-                Back to my CVs
-              </Link>
-            </>
-          )}
-        </div>
+        <div className="flex flex-wrap items-start gap-3">{actions}</div>
         <p className="text-xs text-muted">Analysed by {match.model}</p>
       </div>
     </div>

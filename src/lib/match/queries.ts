@@ -3,13 +3,14 @@
 import "server-only";
 import { and, count, desc, eq, gte } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { cv, match } from "@/lib/db/schema";
+import { cv, match, matchUsage } from "@/lib/db/schema";
 import type { MatchResult } from "./types";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000; // hours × minutes × seconds × milliseconds
 
-// How many matches this user saved in the last 24 hours (for the daily limit).
-// Two requests sent at the very same moment could both pass the check; for a
+// How many matches this user RAN in the last 24 hours (for the daily limit).
+// It counts match_usage rows, which stay when a match is deleted, so deleting
+// never gives a run back. Two requests sent at the very same moment could both pass the check; for a
 // one-person app that's fine, and it keeps the code simple.
 export async function countMatchesToday(userId: string): Promise<number> {
   const since = new Date(Date.now() - ONE_DAY_MS);
@@ -17,18 +18,18 @@ export async function countMatchesToday(userId: string): Promise<number> {
   // instead of sending every row for us to count.
   const [row] = await db
     .select({ value: count() })
-    .from(match)
-    .where(and(eq(match.userId, userId), gte(match.createdAt, since))); // gte = >=
+    .from(matchUsage)
+    .where(and(eq(matchUsage.userId, userId), gte(matchUsage.createdAt, since))); // gte = >=
   return row.value;
 }
 
-// How many matches EVERYONE saved in the last 24 hours (for the shared
+// How many matches EVERYONE ran in the last 24 hours (for the shared
 // MAX_MATCHES_PER_DAY_TOTAL cap). No user filter on purpose: it protects the
 // one Gemini quota all users share. It only returns a number, never anyone's
 // data.
 export async function countAllMatchesToday(): Promise<number> {
   const since = new Date(Date.now() - ONE_DAY_MS);
-  const [row] = await db.select({ value: count() }).from(match).where(gte(match.createdAt, since));
+  const [row] = await db.select({ value: count() }).from(matchUsage).where(gte(matchUsage.createdAt, since));
   return row.value;
 }
 
@@ -43,9 +44,27 @@ type NewMatch = {
   model: string;
 };
 
+// Saves the match AND records the run for the daily limits. A transaction
+// makes the two inserts all-or-nothing: if either fails, Postgres undoes both,
+// so there's never a match without its usage row (or the other way round).
+// `tx` is the transaction: queries on it run inside it.
 export async function createMatch(newMatch: NewMatch): Promise<{ id: string }> {
-  const [row] = await db.insert(match).values(newMatch).returning({ id: match.id });
-  return row;
+  return db.transaction(async (tx) => {
+    const [row] = await tx.insert(match).values(newMatch).returning({ id: match.id });
+    await tx.insert(matchUsage).values({ userId: newMatch.userId });
+    return row;
+  });
+}
+
+// Deletes one of this user's matches. Like deleteCv: true if a row was
+// deleted, false if this user has no match with that id (wrong id or someone
+// else's match). Its match_usage row stays, so the run still counts today.
+export async function deleteMatch(userId: string, matchId: string): Promise<boolean> {
+  const deleted = await db
+    .delete(match)
+    .where(and(eq(match.id, matchId), eq(match.userId, userId)))
+    .returning({ id: match.id });
+  return deleted.length > 0;
 }
 
 // One match with everything the result page shows, or null if this user has

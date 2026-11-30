@@ -31,12 +31,13 @@ vi.mock("@/lib/match/analyze", () => ({ analyzeMatch: vi.fn() }));
 
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/auth-schema";
-import { cv, match } from "@/lib/db/schema";
+import { cv, match, matchUsage } from "@/lib/db/schema";
 import { deleteCv, getCvContent, listCvs } from "@/lib/cv/queries";
-import { countMatchesToday, getMatch, listRecentMatches } from "@/lib/match/queries";
+import { countMatchesToday, deleteMatch, getMatch, listRecentMatches } from "@/lib/match/queries";
 import { getUser } from "@/lib/session";
 import { analyzeMatch } from "@/lib/match/analyze";
 import { DELETE as deleteCvRoute } from "@/app/api/cv/[id]/route";
+import { DELETE as deleteMatchRoute } from "@/app/api/match/[id]/route";
 import { POST as postMatchRoute } from "@/app/api/match/route";
 
 const ALICE = { id: "alice", name: "Alice Owner", email: "alice@example.com" };
@@ -82,6 +83,9 @@ beforeEach(async () => {
       model: "test-model",
     })
     .returning({ id: match.id });
+  // The run that produced Alice's match (createMatch saves both; here we
+  // insert directly, so we add it ourselves).
+  await db.insert(matchUsage).values({ userId: ALICE.id });
 
   aliceCvId = aliceCv.id;
   bobCvId = bobCv.id;
@@ -119,6 +123,11 @@ describe("data layer: each user only reaches their own data", () => {
     expect(await cvExists(aliceCvId)).toBe(true); // still there
   });
 
+  it("won't delete another user's match", async () => {
+    expect(await deleteMatch(BOB.id, aliceMatchId)).toBe(false);
+    expect(await getMatch(ALICE.id, aliceMatchId)).not.toBeNull(); // still there
+  });
+
   it("won't show another user's match", async () => {
     expect(await getMatch(BOB.id, aliceMatchId)).toBeNull();
     expect(await getMatch(ALICE.id, aliceMatchId)).not.toBeNull();
@@ -146,6 +155,10 @@ describe("cascade deletes: nothing is left behind", () => {
     expect(matchRows).toEqual([]);
     // Bob's data is untouched.
     expect(await cvExists(bobCvId)).toBe(true);
+    // Alice's run is kept WITHOUT an owner ("set null"), so it still counts
+    // toward the shared daily cap but no longer points to her.
+    const usageRows = await db.select({ userId: matchUsage.userId }).from(matchUsage);
+    expect(usageRows).toEqual([{ userId: null }]);
   });
 });
 
@@ -184,6 +197,28 @@ describe("API routes use the logged-in user, never ids from the request", () => 
 
     expect(response.status).toBe(401);
     expect(await cvExists(aliceCvId)).toBe(true);
+  });
+
+  it("DELETE /api/match/[id] gives 404 for another user's match and keeps it", async () => {
+    vi.mocked(getUser).mockResolvedValue(BOB);
+    const request = new Request(`http://localhost/api/match/${aliceMatchId}`, { method: "DELETE" });
+
+    const response = await deleteMatchRoute(request, paramsFor(aliceMatchId));
+
+    expect(response.status).toBe(404);
+    expect(await getMatch(ALICE.id, aliceMatchId)).not.toBeNull();
+  });
+
+  it("DELETE /api/match/[id] works for the owner, and the run still counts", async () => {
+    vi.mocked(getUser).mockResolvedValue(ALICE);
+    const request = new Request(`http://localhost/api/match/${aliceMatchId}`, { method: "DELETE" });
+
+    const response = await deleteMatchRoute(request, paramsFor(aliceMatchId));
+
+    expect(response.status).toBe(204);
+    expect(await getMatch(ALICE.id, aliceMatchId)).toBeNull(); // gone
+    // Deleting doesn't give the run back: still 1 used today.
+    expect(await countMatchesToday(ALICE.id)).toBe(1);
   });
 
   it("POST /api/match won't match against another user's CV, or call Gemini", async () => {

@@ -21,12 +21,13 @@ vi.mock("@/lib/match/limits", async (importOriginal) => ({
 
 import { db } from "@/lib/db";
 import { user } from "@/lib/db/auth-schema";
-import { cv, match } from "@/lib/db/schema";
+import { cv, matchUsage } from "@/lib/db/schema";
 import { getUser } from "@/lib/session";
 import { analyzeMatch } from "@/lib/match/analyze";
 import { MAX_CVS_PER_USER } from "@/lib/cv/limits";
 import { POST as postCv } from "@/app/api/cv/route";
 import { POST as postMatch } from "@/app/api/match/route";
+import { countAllMatchesToday } from "@/lib/match/queries";
 
 const ALICE = { id: "alice", name: "Alice Owner", email: "alice@example.com" };
 const BOB = { id: "bob", name: "Bob Other", email: "bob@example.com" };
@@ -48,20 +49,9 @@ async function addCvs(userId: string, n: number): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
-// Saves `n` matches for a user (against the given CV).
-async function addMatches(userId: string, cvId: string, n: number) {
-  await db.insert(match).values(
-    Array.from({ length: n }, () => ({
-      userId,
-      cvId,
-      jobTitle: "A job",
-      company: null,
-      jobDescription: "A job ad",
-      score: 50,
-      result: { summary: "", skillsYouHave: [], gaps: [], redacted: { emails: 0, phones: 0, links: 0, names: 0 } },
-      model: "test-model",
-    })),
-  );
+// Records `n` match runs for a user: the limits count these usage rows.
+async function addRuns(userId: string, n: number) {
+  await db.insert(matchUsage).values(Array.from({ length: n }, () => ({ userId })));
 }
 
 // An upload request with a tiny file that is NOT a real PDF.
@@ -106,8 +96,7 @@ describe("CVs-per-user limit", () => {
 describe("shared daily Gemini cap", () => {
   it("refuses a match for everyone once the shared cap is reached", async () => {
     // Alice used up the shared cap (2 in this test); Bob has used nothing.
-    const [aliceCv] = await addCvs(ALICE.id, 1);
-    await addMatches(ALICE.id, aliceCv, 2);
+    await addRuns(ALICE.id, 2);
     const [bobCv] = await addCvs(BOB.id, 1);
     vi.mocked(getUser).mockResolvedValue(BOB);
 
@@ -119,8 +108,7 @@ describe("shared daily Gemini cap", () => {
   });
 
   it("runs a match while under the shared cap (positive control)", async () => {
-    const [aliceCv] = await addCvs(ALICE.id, 1);
-    await addMatches(ALICE.id, aliceCv, 1);
+    await addRuns(ALICE.id, 1);
     const [bobCv] = await addCvs(BOB.id, 1);
     vi.mocked(getUser).mockResolvedValue(BOB);
     // The fake pipeline returns a finished result instead of calling Gemini.
@@ -136,5 +124,7 @@ describe("shared daily Gemini cap", () => {
 
     expect(response.status).toBe(201);
     expect(analyzeMatch).toHaveBeenCalledOnce();
+    // Saving the match also recorded the run: Alice's 1 + Bob's 1.
+    expect(await countAllMatchesToday()).toBe(2);
   });
 });

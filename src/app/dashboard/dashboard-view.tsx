@@ -16,6 +16,7 @@ import { ArrowRightIcon, FileIcon, SparkIcon, TargetIcon } from "@/components/ic
 import { button, card, tint } from "@/components/ui";
 import { UploadCvForm } from "./upload-cv-form";
 import { DeleteCvButton } from "./delete-cv-button";
+import { DeleteMatchButton } from "@/components/delete-match-button";
 
 // One shared date formatter, e.g. "29 Nov 2026". Creating it once is cheaper
 // than creating a new one for every row.
@@ -209,13 +210,16 @@ function MatchList({ matches, hasCvs }: { matches: RecentMatch[]; hasCvs: boolea
   return (
     <ul className="mt-4 flex flex-col gap-2">
       {matches.map((m) => (
-        <li key={m.id}>
-          {/* The whole row is a link to the result page. `group` lets the
-              arrow react when the row (its group) is hovered. */}
-          <Link
-            href={`/match/${m.id}`}
-            className="group flex items-center gap-4 rounded-2xl border border-line bg-surface/60 p-3 transition hover:-translate-y-px hover:border-accent/40"
-          >
+        // The row is the card; inside it, the link and the Delete button sit
+        // side by side. (A button may not go INSIDE a link: browsers and
+        // screen readers can't tell which one a click is meant for.)
+        <li
+          key={m.id}
+          className="flex items-center gap-1 rounded-2xl border border-line bg-surface/60 pr-1.5 transition hover:-translate-y-px hover:border-accent/40"
+        >
+          {/* The link fills the row (flex-1). `group` lets the arrow react
+              when the link (its group) is hovered. */}
+          <Link href={`/match/${m.id}`} className="group flex min-w-0 flex-1 items-center gap-4 p-3">
             <span
               className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl font-display text-lg font-extrabold ${scorePill[scoreBand(m.score)]}`}
               aria-label={`Score ${m.score}`}
@@ -233,8 +237,9 @@ function MatchList({ matches, hasCvs }: { matches: RecentMatch[]; hasCvs: boolea
                 {m.cvFileName} · {dateFormat.format(m.createdAt)}
               </p>
             </div>
-            <ArrowRightIcon className="h-4 w-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-accent" />
+            <ArrowRightIcon className="h-4 w-4 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-accent" />
           </Link>
+          <DeleteMatchButton matchId={m.id} jobTitle={m.jobTitle} variant="icon" />
         </li>
       ))}
     </ul>

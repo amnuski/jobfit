@@ -85,3 +85,28 @@ export const match = pgTable(
     index("match_cv_id_idx").on(table.cvId),
   ],
 );
+
+// One row per match RUN (one Gemini request), kept even after the match
+// itself is deleted. The daily limits count these rows, not matches: if they
+// counted matches, deleting a match (or its CV) would give the run back, and
+// anyone could delete and re-run forever. It stores only WHO and WHEN: no CV
+// text, no job ad, so keeping it doesn't keep any of the deleted content.
+export const matchUsage = pgTable(
+  "match_usage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+
+    // No .notNull(), and "set null" instead of "cascade": when a user deletes
+    // their account the row loses its owner (nothing personal is left), but
+    // it still counts toward the shared daily cap for everyone.
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    // "This user's runs in the last 24 hours" (the per-user limit).
+    index("match_usage_user_id_created_at_idx").on(table.userId, table.createdAt),
+    // "Everyone's runs in the last 24 hours" (the shared cap).
+    index("match_usage_created_at_idx").on(table.createdAt),
+  ],
+);
