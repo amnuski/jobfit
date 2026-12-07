@@ -20,7 +20,7 @@ export default function PrivacyPage() {
       <PageHeading
         eyebrow="Privacy"
         title="Your data, in plain words"
-        description="Last updated 29 November 2026."
+        description="Last updated 3 December 2026."
       />
 
       <div className="mt-10 space-y-5">
@@ -65,8 +65,13 @@ export default function PrivacyPage() {
             matches.
           </li>
           <li>
-            A &quot;Delete my account&quot; option is being added. It will remove your account, all your CVs and
-            all your matches.
+            On the <Link href="/settings" className="font-medium text-accent hover:underline">Settings</Link>{" "}
+            page, &quot;Delete my account&quot; removes your account, all your CVs and all your matches
+            straight away.
+          </li>
+          <li>
+            For the daily limits, JobFit counts when each match was run. These counts hold no CV text and no
+            job ad, and when you delete your account they no longer point to you.
           </li>
         </Section>
 

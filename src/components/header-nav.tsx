@@ -1,6 +1,6 @@
 // The header's links, given whether someone is signed in:
 //   visitors: Try a demo · [Sign in]
-//   you:      My CVs · Match · Sign out
+//   you:      My CVs · Match · Settings · Sign out
 // From 640 px up they're shown in a row; on phones they fold into the
 // MobileMenu (☰). Kept apart from site-header.tsx (which reads the session)
 // so this part only DISPLAYS, given `signedIn`.
@@ -16,6 +16,7 @@ const navLink =
 const SIGNED_IN_LINKS: NavLink[] = [
   { href: "/dashboard", label: "My CVs" },
   { href: "/match", label: "Match" },
+  { href: "/settings", label: "Settings" },
 ];
 const VISITOR_LINKS: NavLink[] = [{ href: "/sample", label: "Try a demo" }];
 
